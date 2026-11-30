@@ -781,8 +781,30 @@
       const{data,error}=await q;
       closeModal();
       if(error||!data?.length){console.error(error);toast("Seu perfil não pode fazer essa alteração ou houve um erro no banco.");return}
-      if(action==="delete"){for(let i=assessments.length-1;i>=0;i--)if(assessments[i].residentId===r.id)assessments.splice(i,1);addAudit("Residente excluído.");await loadResidentsFromSupabase();renderAssessments();showPage("residents");toast("Residente excluído com sucesso.")}
+      if(action==="delete"){for(let i=assessments.length-1;i>=0;i--)if(assessments[i].residentId===r.id)assessments.splice(i,1);addAudit("Residente excluído.");await loadResidentsFromSupabase();await loadAssessmentsFromSupabase();showPage("residents");toast("Residente excluído com sucesso.")}
       else{addAudit(!r.active?"Residente reativado.":"Residente inativado.");await loadResidentsFromSupabase();openProfile(r.id);toast(!r.active?"Residente reativado.":"Residente inativado.")}
+    };
+
+    // --- AVALIAÇÕES NO SUPABASE ---
+    async function loadAssessmentsFromSupabase(){
+      if(!supabaseClient)return;
+      const{data,error}=await supabaseClient.from("avaliacoes").select("*").order("data",{ascending:false}).order("created_at",{ascending:false});
+      if(error){console.error("Erro ao carregar avaliações:",error);toast("Erro ao carregar avaliações do banco de dados.");return}
+      const byDbId=Object.fromEntries(residents.map(r=>[r.dbId,r.id]));
+      assessments.splice(0,assessments.length,...(data||[]).map(a=>({dbId:a.id,residentId:byDbId[a.residente_id]||"",date:a.data,reason:a.motivo||"",professional:a.profissional,suggested:a.classificacao_sugerida,grade:a.classificacao_final,updatedAt:(a.created_at||"").slice(0,10)})));
+      renderAssessments();renderDashboard();
+    }
+    $("#finish-assessment").onclick=async()=>{
+      if(!supabaseClient){toast("Banco de dados não configurado.");return}
+      const resident=residents.find(r=>r.id===$("#a-resident").value);
+      if(!resident){toast("Selecione um residente válido.");return}
+      const btn=$("#finish-assessment");btn.disabled=true;
+      const payload={residente_id:resident.dbId,data:$("#a-date").value,motivo:$("#a-reason").value||null,profissional:$("#a-professional").value.trim(),classificacao_sugerida:calculateGrade(),classificacao_final:$("#a-final").value,respostas:activities.map((_,i)=>$(`input[name="activity-${i}"]:checked`)?.value||"")};
+      const{error}=await supabaseClient.from("avaliacoes").insert([payload]);
+      btn.disabled=false;
+      if(error){console.error("Erro ao salvar avaliação:",error);toast(error.code==="42501"?"Seu perfil não pode registrar avaliações.":"Erro ao salvar avaliação.");return}
+      addAudit("Avaliação funcional validada.");toast("Avaliação salva no banco de dados!");
+      await loadAssessmentsFromSupabase();showPage("assessments");
     };
 
     // Exige login antes de mostrar o sistema
@@ -793,7 +815,8 @@
       $("#current-user-email").textContent = data.user.email || "";
       document.body.classList.remove("auth-pending");
       loadUsersFromSupabase();
-      loadResidentsFromSupabase();
+      await loadResidentsFromSupabase();
+      loadAssessmentsFromSupabase();
     })();
     supabaseClient?.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.href = "login.html"; });
     $("#logout-button").onclick = () => supabaseClient.auth.signOut();
