@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GeriCare</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Fraunces:opsz,wght@9..144,600;9..144,700&amp;display=swap" rel="stylesheet">
   <style>
@@ -601,13 +602,16 @@
  // --- CONEXÃO SUPABASE E GESTÃO DE USUÁRIOS ---
 
     
-    const SUPABASE_URL = "https://cbyxgvvcvmwdfovwqrvn.supabase.co/rest/v1/";
-    const SUPABASE_KEY = "sb_secret_gf4trLPDoUvu47LFWstyQA_cJNWAsHB";
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const SUPABASE_URL = "https://cbyxgvvcvmwdfovwqrvn.supabase.co";
+    const SUPABASE_KEY = "COLE_AQUI_SUA_CHAVE_PUBLICAVEL_sb_publishable";
+    let supabaseClient = null;
+    try { supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY); }
+    catch (err) { console.error("Supabase indisponível:", err); }
 
     let users = [];
 
     async function loadUsersFromSupabase() {
+      if (!supabaseClient) { renderUsers(); return; }
       const { data, error } = await supabaseClient
         .from("usuarios")
         .select("*")
@@ -724,6 +728,7 @@
         status: $("#u-status").value
       };
 
+      if (!supabaseClient) { toast("Banco de dados não configurado."); return; }
       const { error } = await supabaseClient
         .from("usuarios")
         .insert([payload]);
