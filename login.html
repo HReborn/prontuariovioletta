@@ -4,6 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GeriCare — Avaliação Funcional ILPI</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js"></script>
   <script src="/_sdk/171c60c1bf9e5c77.editing_sdk.js" integrity="sha512-kEyL5VSQiwBTjsM01VgQpcERtKtFcRaQ3NBMJccPnB1MBPEzHXNfAgzutvZ+vgOCjAoskBxG7uVGpooUWqKlog=="></script>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700;800&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
@@ -44,14 +45,16 @@
       <i data-lucide="shield-check" class="w-5"></i><span>Ambiente institucional</span>
      </div>
      <h2 class="section-title text-2xl mb-2">Acessar sistema</h2>
-     <p class="text-slate-500 text-sm mb-7">Selecione o perfil de trabalho autorizado para esta sessão.</p>
+     <p class="text-slate-500 text-sm mb-7">Entre com o e-mail e a senha institucionais.</p>
      <form id="login-form" class="space-y-5">
       <div>
-       <label for="login-role">Perfil de acesso</label><select id="login-role" class="field"><option value="admin">Administrador</option><option value="professional">Profissional avaliador</option><option value="viewer">Consulta</option><option value="auditor">Auditor</option></select>
+       <label for="login-email">E-mail</label><input id="login-email" type="email" class="field" autocomplete="username" required>
       </div>
       <div>
-       <label for="login-unit">Unidade / ILPI</label><input id="login-unit" class="field" value="Unidade institucional" required="">
-      </div><button data-template-id="login-button" class="canva-button primary w-full" type="submit" style="background: rgb(15, 92, 103); color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 16px;">Entrar no sistema</button>
+       <label for="login-password">Senha</label><input id="login-password" type="password" class="field" autocomplete="current-password" required>
+      </div>
+      <p id="login-error" class="hidden text-sm font-semibold" style="color:#9e3939"></p>
+      <button data-template-id="login-button" class="canva-button primary w-full" type="submit" style="background: rgb(15, 92, 103); color: rgb(255, 255, 255); font-weight: 700; font-style: normal; font-size: 16px;">Entrar no sistema</button>
      </form>
     </main>
    </div>
@@ -284,7 +287,20 @@
     document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>goView(b.dataset.view)));
     document.getElementById("search-residents").addEventListener("input",renderResidents);document.getElementById("filter-status").addEventListener("change",renderResidents);
     document.getElementById("report-resident").addEventListener("change",renderReports);document.getElementById("print-report").addEventListener("click",()=>window.print());
-    document.getElementById("login-form").addEventListener("submit",e=>{e.preventDefault();currentRole=roles[document.getElementById("login-role").value];document.getElementById("current-role").textContent=currentRole.label;document.getElementById("unit-label").textContent=document.getElementById("login-unit").value.trim()||"Unidade institucional";document.getElementById("login-screen").classList.add("hidden");document.getElementById("app").classList.remove("hidden");renderAll();lucide.createIcons()});
+    const authClient = window.supabase.createClient("https://cbyxgvvcvmwdfovwqrvn.supabase.co", "sb_publishable_dTMGYRxwfpk0EbzmLDUaoA_47uxpKKn");
+    authClient.auth.getUser().then(({data}) => { if (data.user) location.href = "index.html"; });
+    document.getElementById("login-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const errBox = document.getElementById("login-error");
+      const btn = e.submitter; errBox.classList.add("hidden"); if (btn) btn.disabled = true;
+      const { error } = await authClient.auth.signInWithPassword({
+        email: document.getElementById("login-email").value.trim(),
+        password: document.getElementById("login-password").value
+      });
+      if (btn) btn.disabled = false;
+      if (error) { errBox.textContent = "E-mail ou senha incorretos."; errBox.classList.remove("hidden"); return; }
+      location.href = "index.html";
+    });
     document.getElementById("logout").addEventListener("click",()=>{document.getElementById("app").classList.add("hidden");document.getElementById("login-screen").classList.remove("hidden")});
     document.getElementById("menu-btn").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
     document.getElementById("modal-wrap").addEventListener("click",e=>{if(e.target.id==="modal-wrap")closeModal()});
