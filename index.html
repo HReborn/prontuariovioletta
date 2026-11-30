@@ -748,6 +748,43 @@
       loadUsersFromSupabase();
     };
 
+    // --- RESIDENTES NO SUPABASE ---
+    function fromDb(r){return{dbId:r.id,id:r.identificador,name:r.nome,sector:r.setor,birth:r.data_nascimento||"",admission:r.data_admissao||"",professional:r.profissional||"",notes:r.observacoes||"",active:r.ativo}}
+    function refreshResidentViews(){renderResidents();renderDashboard();if(typeof syncExportResidents==="function")syncExportResidents()}
+    async function loadResidentsFromSupabase(){
+      if(!supabaseClient)return;
+      const{data,error}=await supabaseClient.from("residentes").select("*").order("created_at",{ascending:false});
+      if(error){console.error("Erro ao carregar residentes:",error);toast("Erro ao carregar residentes do banco de dados.");return}
+      residents.splice(0,residents.length,...(data||[]).map(fromDb));
+      refreshResidentViews();
+    }
+    $("#resident-create-form").onsubmit=async e=>{
+      e.preventDefault();
+      if(!supabaseClient){toast("Banco de dados não configurado.");return}
+      const identificador=$("#r-id").value.trim();
+      if(residents.some(r=>r.id.toLowerCase()===identificador.toLowerCase())){toast("Este identificador já está cadastrado.");return}
+      const payload={identificador,nome:$("#r-name").value.trim(),setor:$("#r-sector").value.trim(),data_nascimento:$("#r-birth").value||null,data_admissao:$("#r-admission").value||null,profissional:$("#r-professional").value.trim()||null,observacoes:$("#r-notes").value.trim()||null};
+      const{error}=await supabaseClient.from("residentes").insert([payload]);
+      if(error){console.error("Erro ao salvar residente:",error);toast(error.code==="23505"?"Identificador já existe no banco.":error.code==="42501"?"Seu perfil não pode cadastrar residentes.":"Erro ao salvar residente.");return}
+      addAudit("Residente cadastrado.");toast("Residente salvo no banco de dados!");
+      await loadResidentsFromSupabase();showPage("residents");
+    };
+    const originalModalConfirm=$("#modal-confirm").onclick;
+    $("#modal-confirm").onclick=async()=>{
+      if(modalAction!=="delete"&&modalAction!=="toggle"){originalModalConfirm();return}
+      const r=residents.find(item=>item.id===activeResidentId);
+      if(!r||!supabaseClient){closeModal();return}
+      const action=modalAction;
+      const q=action==="delete"
+        ?supabaseClient.from("residentes").delete().eq("id",r.dbId).select()
+        :supabaseClient.from("residentes").update({ativo:!r.active}).eq("id",r.dbId).select();
+      const{data,error}=await q;
+      closeModal();
+      if(error||!data?.length){console.error(error);toast("Seu perfil não pode fazer essa alteração ou houve um erro no banco.");return}
+      if(action==="delete"){for(let i=assessments.length-1;i>=0;i--)if(assessments[i].residentId===r.id)assessments.splice(i,1);addAudit("Residente excluído.");await loadResidentsFromSupabase();renderAssessments();showPage("residents");toast("Residente excluído com sucesso.")}
+      else{addAudit(!r.active?"Residente reativado.":"Residente inativado.");await loadResidentsFromSupabase();openProfile(r.id);toast(!r.active?"Residente reativado.":"Residente inativado.")}
+    };
+
     // Exige login antes de mostrar o sistema
     (async () => {
       if (!supabaseClient) { location.href = "login.html"; return; }
@@ -756,6 +793,7 @@
       $("#current-user-email").textContent = data.user.email || "";
       document.body.classList.remove("auth-pending");
       loadUsersFromSupabase();
+      loadResidentsFromSupabase();
     })();
     supabaseClient?.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.href = "login.html"; });
     $("#logout-button").onclick = () => supabaseClient.auth.signOut();
