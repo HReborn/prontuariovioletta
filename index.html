@@ -28,9 +28,10 @@
   </style>
   <script src="/_sdk/ea2423e0a01a756f.data_sdk.js" type="text/javascript" integrity="sha512-Sg0g23oG9zpxeVGJw6Q935Wt19sv7pbBtYnmz0dqpxqMmhlUFeBYJjrBQheq1xeE/u69m7uZ8NgZRq4P2+K57w=="></script>
   <script src="/_sdk/a202d01287f70bbd.resizing_sdk.js" type="text/javascript" integrity="sha512-1HSymNrRbmVrPINeyKeKDVHS1r/3KBjQvJ/IjvgAGUrP4+gPCV6nzQEbyDs7SEReA7mlPuHyFKB9Zk2K9KmXhQ=="></script>
-  <script src="https://jsdelivr.net"></script>
- </head>
- <body data-template-id="__page-root" class="w-full" style="background: rgb(246, 241, 255);">
+  
+ <style>body.auth-pending{visibility:hidden}</style>
+</head>
+ <body data-template-id="__page-root" class="auth-pending w-full" style="background: rgb(246, 241, 255);">
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="confirm-modal" class="hidden fixed inset-0 z-[80] items-center justify-center bg-[#173b46cc] p-5" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
    <section class="card w-full max-w-lg p-6">
@@ -69,9 +70,11 @@
       <div class="w-9 h-9 rounded-full bg-[#dff0e8] grid place-items-center font-bold text-[#176878]">
        AD
       </div>
-      <div>
+      <div class="min-w-0 flex-1">
        <p data-template-id="user-name" class="canva-text text-sm font-bold" style="color: rgb(23, 59, 70); font-weight: 700; font-style: normal; font-size: 16px;">Administração institucional</p>
        <p data-template-id="user-role" class="canva-text text-xs text-[#6b8187]" style="color: rgb(107, 129, 135); font-weight: 400; font-style: normal; font-size: 16px;">Administrador</p>
+       <p id="current-user-email" class="text-xs text-[#6b8187] truncate"></p>
+       <button id="logout-button" type="button" class="mt-1 text-xs font-bold text-[#176878] underline">Sair</button>
       </div>
      </div>
     </div>
@@ -745,8 +748,17 @@
       loadUsersFromSupabase();
     };
 
-    // Carrega os usuários automaticamente ao abrir o sistema
-    loadUsersFromSupabase();
+    // Exige login antes de mostrar o sistema
+    (async () => {
+      if (!supabaseClient) { location.href = "login.html"; return; }
+      const { data } = await supabaseClient.auth.getUser();
+      if (!data.user) { location.href = "login.html"; return; }
+      $("#current-user-email").textContent = data.user.email || "";
+      document.body.classList.remove("auth-pending");
+      loadUsersFromSupabase();
+    })();
+    supabaseClient?.auth.onAuthStateChange(event => { if (event === "SIGNED_OUT") location.href = "login.html"; });
+    $("#logout-button").onclick = () => supabaseClient.auth.signOut();
   </script>
  
 </body></html>
