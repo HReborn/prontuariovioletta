@@ -27,6 +27,7 @@
   </style>
   <script src="/_sdk/ea2423e0a01a756f.data_sdk.js" type="text/javascript" integrity="sha512-Sg0g23oG9zpxeVGJw6Q935Wt19sv7pbBtYnmz0dqpxqMmhlUFeBYJjrBQheq1xeE/u69m7uZ8NgZRq4P2+K57w=="></script>
   <script src="/_sdk/a202d01287f70bbd.resizing_sdk.js" type="text/javascript" integrity="sha512-1HSymNrRbmVrPINeyKeKDVHS1r/3KBjQvJ/IjvgAGUrP4+gPCV6nzQEbyDs7SEReA7mlPuHyFKB9Zk2K9KmXhQ=="></script>
+  <script src="https://jsdelivr.net"></script>
  </head>
  <body data-template-id="__page-root" class="w-full" style="background: rgb(246, 241, 255);">
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -597,8 +598,31 @@
     $$(".nav-item[data-page]").forEach(btn=>btn.onclick=()=>showPage(btn.dataset.page));$("#menu-button").onclick=()=>$("#sidebar").classList.toggle("open");
     renderResidents();renderAssessments();renderDashboard();renderReport();renderAudit();lucide.createIcons();
 
-  // --- GESTÃO DE USUÁRIOS E PERMISSÕES ---
-    const users = [];
+    
+ // --- CONEXÃO SUPABASE E GESTÃO DE USUÁRIOS ---
+
+    
+    const SUPABASE_URL = "https://cbyxgvvcvmwdfovwqrvn.supabase.co/rest/v1/";
+    const SUPABASE_KEY = "sb_secret_gf4trLPDoUvu47LFWstyQA_cJNWAsHB";
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let users = [];
+
+    async function loadUsersFromSupabase() {
+      const { data, error } = await supabaseClient
+        .from("usuarios")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        console.error("Erro ao carregar usuários:", error);
+        toast("Erro ao conectar com o banco de dados.");
+        return;
+      }
+
+      users = data || [];
+      renderUsers();
+    }
 
     function renderUsers() {
       const tbody = $("#users-body");
@@ -606,18 +630,18 @@
       if (!tbody || !emptyBox) return;
 
       emptyBox.classList.toggle("hidden", users.length > 0);
-      tbody.innerHTML = users.map((u, index) => `
+      tbody.innerHTML = users.map(u => `
         <tr>
-          <td class="p-4 font-bold text-[#173b46]">${u.name}</td>
-          <td class="p-4 text-[#52707a]">${u.id}</td>
-          <td class="p-4 text-[#52707a]">${u.sector}</td>
-          <td class="p-4"><span class="pill g2">${u.role}</span></td>
+          <td class="p-4 font-bold text-[#173b46]">${u.nome}</td>
+          <td class="p-4 text-[#52707a]">${u.identificador}</td>
+          <td class="p-4 text-[#52707a]">${u.setor}</td>
+          <td class="p-4"><span class="pill g2">${u.perfil}</span></td>
           <td class="p-4"><span class="pill ${u.status === "Ativo" ? "g1" : "pending"}">${u.status}</span></td>
           <td class="p-4 text-right space-x-2">
-            <button type="button" class="secondary !py-1.5 !px-3 text-xs toggle-user-btn" data-index="${index}">
+            <button type="button" class="secondary !py-1.5 !px-3 text-xs toggle-user-btn" data-id="${u.id}" data-status="${u.status}" data-nome="${u.nome}">
               ${u.status === "Ativo" ? "Inativar" : "Ativar"}
             </button>
-            <button type="button" class="secondary !py-1.5 !px-3 text-xs text-red-700 delete-user-btn" data-index="${index}">
+            <button type="button" class="secondary !py-1.5 !px-3 text-xs text-red-700 delete-user-btn" data-id="${u.id}" data-nome="${u.nome}" data-identificador="${u.identificador}">
               Excluir
             </button>
           </td>
@@ -625,22 +649,43 @@
       `).join("");
 
       $$(".toggle-user-btn").forEach(btn => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.index);
-          users[idx].status = users[idx].status === "Ativo" ? "Inativo" : "Ativo";
-          addAudit(`Status do usuário ${users[idx].name} alterado para ${users[idx].status}.`);
-          renderUsers();
-          toast("Status do usuário atualizado.");
+        btn.onclick = async () => {
+          const id = btn.dataset.id;
+          const novoStatus = btn.dataset.status === "Ativo" ? "Inativo" : "Ativo";
+          
+          const { error } = await supabaseClient
+            .from("usuarios")
+            .update({ status: novoStatus })
+            .eq("id", id);
+
+          if (error) {
+            toast("Erro ao atualizar status no Supabase.");
+            return;
+          }
+
+          addAudit(`Status do usuário ${btn.dataset.nome} alterado para ${novoStatus}.`);
+          toast("Status atualizado com sucesso.");
+          loadUsersFromSupabase();
         };
       });
 
       $$(".delete-user-btn").forEach(btn => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.index);
-          const removed = users.splice(idx, 1)[0];
-          addAudit(`Usuário ${removed.name} (${removed.id}) removido.`);
-          renderUsers();
+        btn.onclick = async () => {
+          const id = btn.dataset.id;
+          
+          const { error } = await supabaseClient
+            .from("usuarios")
+            .delete()
+            .eq("id", id);
+
+          if (error) {
+            toast("Erro ao excluir usuário no Supabase.");
+            return;
+          }
+
+          addAudit(`Usuário ${btn.dataset.nome} (${btn.dataset.identificador}) removido.`);
           toast("Usuário excluído.");
+          loadUsersFromSupabase();
         };
       });
 
@@ -663,28 +708,41 @@
     $("#close-user-modal").onclick = closeUserModal;
     $("#cancel-user-form").onclick = closeUserModal;
 
-    $("#user-form").onsubmit = e => {
+    $("#user-form").onsubmit = async e => {
       e.preventDefault();
-      const id = $("#u-id").value.trim();
-      if (users.some(u => u.id.toLowerCase() === id.toLowerCase())) {
+      const identificador = $("#u-id").value.trim();
+
+      if (users.some(u => u.identificador.toLowerCase() === identificador.toLowerCase())) {
         toast("Este identificador institucional já está cadastrado.");
         return;
       }
-      const newUser = {
-        name: $("#u-name").value.trim(),
-        id,
-        sector: $("#u-sector").value,
-        role: $("#u-role").value,
+
+      const payload = {
+        nome: $("#u-name").value.trim(),
+        identificador,
+        setor: $("#u-sector").value,
+        perfil: $("#u-role").value,
         status: $("#u-status").value
       };
-      users.unshift(newUser);
-      addAudit(`Usuário ${newUser.name} (${newUser.role} - ${newUser.sector}) cadastrado.`);
-      renderUsers();
+
+      const { error } = await supabaseClient
+        .from("usuarios")
+        .insert([payload]);
+
+      if (error) {
+        console.error("Erro ao inserir:", error);
+        toast(error.code === "23505" ? "Identificador já existe no banco." : "Erro ao salvar usuário.");
+        return;
+      }
+
+      addAudit(`Usuário ${payload.nome} (${payload.perfil} - ${payload.setor}) cadastrado.`);
       closeUserModal();
-      toast("Usuário cadastrado com sucesso.");
+      toast("Usuário salvo no banco de dados!");
+      loadUsersFromSupabase();
     };
 
-    renderUsers();
+    // Carrega os usuários automaticamente ao abrir o sistema
+    loadUsersFromSupabase();
   </script>
  
 </body></html>
