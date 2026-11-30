@@ -56,6 +56,12 @@
     </div>
     <nav aria-label="Navegação principal">
      <button class="nav-item active" data-page="dashboard" type="button"><i data-lucide="layout-dashboard"></i><span data-template-id="nav-dashboard" class="canva-text" style="color: rgb(82, 112, 122); font-weight: 600; font-style: normal; font-size: 16px;">Visão geral</span></button> <button class="nav-item" data-page="residents" type="button"><i data-lucide="users"></i><span data-template-id="nav-residents" class="canva-text" style="color: rgb(82, 112, 122); font-weight: 600; font-style: normal; font-size: 16px;">Residentes</span></button> <button class="nav-item" data-page="assessments" type="button"><i data-lucide="clipboard-check"></i><span data-template-id="nav-assessments" class="canva-text" style="color: rgb(82, 112, 122); font-weight: 600; font-style: normal; font-size: 16px;">Avaliações</span></button> <button class="nav-item" data-page="reports" type="button"><i data-lucide="file-text"></i><span data-template-id="nav-reports" class="canva-text" style="color: rgb(82, 112, 122); font-weight: 600; font-style: normal; font-size: 16px;">Relatórios</span></button> <button class="nav-item" data-page="admin" type="button"><i data-lucide="shield-check"></i><span data-template-id="nav-admin" class="canva-text" style="color: rgb(82, 112, 122); font-weight: 600; font-style: normal; font-size: 16px;">Administração</span></button>
+
+     <button class="nav-item" data-page="admin" type="button"><i data-lucide="shield-check"></i><span data-template-id="nav-admin" class="canva-text" style="color: rgb(82, 112, 122); font-weight: 600; font-style: normal; font-size: 16px;">Administração</span></button>
+     <!-- NOVA OPÇÃO ABAIXO DE ADMINISTRAÇÃO -->
+     <button class="nav-item" data-page="users" type="button"><i data-lucide="user-cog"></i><span data-template-id="nav-users" class="canva-text" style="color: rgb(82, 112, 122); font-weight: 600; font-style: normal; font-size: 16px;">Usuários e permissões</span></button>
+
+
     </nav>
     <div class="absolute bottom-6 left-4 right-4 border-t border-[#dce8e9] pt-4">
      <div class="flex items-center gap-3 px-2">
@@ -363,6 +369,99 @@
        <div id="audit-list" class="mt-4"></div>
       </article>
      </section>
+  <!-- PÁGINA: USUÁRIOS E PERMISSÕES -->
+   <section id="users" class="page" aria-labelledby="users-heading">
+    <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+     <div>
+      <h1 id="users-heading" class="text-2xl font-bold text-[#173b46]">Usuários e permissões</h1>
+      <p class="mt-1 text-[#52707a]">Configure perfis e setores autorizados sem exibir ou armazenar senhas.</p>
+     </div>
+     <button id="open-user-form" type="button" class="primary inline-flex items-center gap-2">
+      <i data-lucide="user-plus" class="w-4 h-4"></i> + Cadastrar usuário
+     </button>
+    </div>
+
+    <div class="card overflow-x-auto">
+     <table class="w-full text-left border-collapse min-w-[720px]">
+      <thead class="bg-[#f4f8f8] border-b border-[#dce8e9] text-sm text-[#173b46]">
+       <tr>
+        <th class="p-4">Nome</th>
+        <th class="p-4">Identificador</th>
+        <th class="p-4">Setor</th>
+        <th class="p-4">Perfil</th>
+        <th class="p-4">Status</th>
+        <th class="p-4 text-right">Ações</th>
+       </tr>
+      </thead>
+      <tbody id="users-body" class="divide-y divide-[#dce8e9] text-sm"></tbody>
+     </table>
+
+     <div id="users-empty" class="empty-state py-10">
+      <div class="empty-icon"><i data-lucide="user-round-plus"></i></div>
+      <p class="font-semibold text-[#173b46]">Nenhum usuário cadastrado</p>
+      <p class="mt-2 text-sm text-[#6b8187]">Cadastre um Administrador para iniciar a configuração institucional.</p>
+     </div>
+    </div>
+   </section>
+
+   <!-- MODAL: CADASTRAR USUÁRIO -->
+   <div id="user-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 overflow-y-auto">
+    <div class="card w-full max-w-2xl bg-white p-6 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="user-form-title">
+     <form id="user-form">
+      <div class="flex items-start justify-between gap-4 border-b border-[#dce8e9] pb-4">
+       <div>
+        <h2 id="user-form-title" class="text-xl font-bold text-[#173b46]">Cadastrar usuário</h2>
+        <p class="mt-1 text-sm text-[#6b8187]">Defina o perfil institucional e a unidade/setor de atuação.</p>
+       </div>
+       <button id="close-user-modal" type="button" class="secondary !p-2" aria-label="Fechar">
+        <i data-lucide="x" class="w-4 h-4"></i>
+       </button>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 mt-5 md:grid-cols-2">
+       <div class="md:col-span-2">
+        <label class="block text-sm font-bold text-[#173b46] mb-1" for="u-name">Nome completo *</label>
+        <input id="u-name" required maxlength="100" class="w-full rounded-xl border border-[#dce8e9] p-3 focus:outline-none focus:border-[#176878]">
+       </div>
+       <div>
+        <label class="block text-sm font-bold text-[#173b46] mb-1" for="u-id">Identificador institucional *</label>
+        <input id="u-id" required maxlength="80" class="w-full rounded-xl border border-[#dce8e9] p-3 focus:outline-none focus:border-[#176878]">
+       </div>
+       <div>
+        <label class="block text-sm font-bold text-[#173b46] mb-1" for="u-sector">Unidade/setor *</label>
+        <select id="u-sector" required class="w-full rounded-xl border border-[#dce8e9] p-3 bg-white focus:outline-none focus:border-[#176878]">
+         <option value="">Selecione</option>
+         <option>Unidade A</option>
+         <option>Unidade B</option>
+         <option>Administração</option>
+        </select>
+       </div>
+       <div>
+        <label class="block text-sm font-bold text-[#173b46] mb-1" for="u-role">Perfil de acesso *</label>
+        <select id="u-role" required class="w-full rounded-xl border border-[#dce8e9] p-3 bg-white focus:outline-none focus:border-[#176878]">
+         <option value="">Selecione</option>
+         <option>Administrador</option>
+         <option>Profissional avaliador</option>
+         <option>Consulta</option>
+         <option>Auditor</option>
+        </select>
+       </div>
+       <div>
+        <label class="block text-sm font-bold text-[#173b46] mb-1" for="u-status">Status *</label>
+        <select id="u-status" required class="w-full rounded-xl border border-[#dce8e9] p-3 bg-white focus:outline-none focus:border-[#176878]">
+         <option value="Ativo">Ativo</option>
+         <option value="Inativo">Inativo</option>
+        </select>
+       </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-3">
+       <button id="cancel-user-form" type="button" class="secondary">Cancelar</button>
+       <button type="submit" class="primary">Salvar usuário</button>
+      </div>
+     </form>
+    </div>
+   </div>
     </main>
    </div>
   </div>
@@ -497,6 +596,95 @@
     $("#export-report").onclick=()=>{const blob=new Blob([$("#report-preview").innerText],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="relatorio-gericare.txt";link.click();URL.revokeObjectURL(url);toast("Relatório exportado.");};
     $$(".nav-item[data-page]").forEach(btn=>btn.onclick=()=>showPage(btn.dataset.page));$("#menu-button").onclick=()=>$("#sidebar").classList.toggle("open");
     renderResidents();renderAssessments();renderDashboard();renderReport();renderAudit();lucide.createIcons();
+
+  // --- GESTÃO DE USUÁRIOS E PERMISSÕES ---
+    const users = [];
+
+    function renderUsers() {
+      const tbody = $("#users-body");
+      const emptyBox = $("#users-empty");
+      if (!tbody || !emptyBox) return;
+
+      emptyBox.classList.toggle("hidden", users.length > 0);
+      tbody.innerHTML = users.map((u, index) => `
+        <tr>
+          <td class="p-4 font-bold text-[#173b46]">${u.name}</td>
+          <td class="p-4 text-[#52707a]">${u.id}</td>
+          <td class="p-4 text-[#52707a]">${u.sector}</td>
+          <td class="p-4"><span class="pill g2">${u.role}</span></td>
+          <td class="p-4"><span class="pill ${u.status === "Ativo" ? "g1" : "pending"}">${u.status}</span></td>
+          <td class="p-4 text-right space-x-2">
+            <button type="button" class="secondary !py-1.5 !px-3 text-xs toggle-user-btn" data-index="${index}">
+              ${u.status === "Ativo" ? "Inativar" : "Ativar"}
+            </button>
+            <button type="button" class="secondary !py-1.5 !px-3 text-xs text-red-700 delete-user-btn" data-index="${index}">
+              Excluir
+            </button>
+          </td>
+        </tr>
+      `).join("");
+
+      $$(".toggle-user-btn").forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.index);
+          users[idx].status = users[idx].status === "Ativo" ? "Inativo" : "Ativo";
+          addAudit(`Status do usuário ${users[idx].name} alterado para ${users[idx].status}.`);
+          renderUsers();
+          toast("Status do usuário atualizado.");
+        };
+      });
+
+      $$(".delete-user-btn").forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.index);
+          const removed = users.splice(idx, 1)[0];
+          addAudit(`Usuário ${removed.name} (${removed.id}) removido.`);
+          renderUsers();
+          toast("Usuário excluído.");
+        };
+      });
+
+      lucide.createIcons();
+    }
+
+    function openUserModal() {
+      $("#user-form").reset();
+      $("#user-modal").classList.remove("hidden");
+      $("#user-modal").classList.add("flex");
+      $("#u-name").focus();
+    }
+
+    function closeUserModal() {
+      $("#user-modal").classList.add("hidden");
+      $("#user-modal").classList.remove("flex");
+    }
+
+    $("#open-user-form").onclick = openUserModal;
+    $("#close-user-modal").onclick = closeUserModal;
+    $("#cancel-user-form").onclick = closeUserModal;
+
+    $("#user-form").onsubmit = e => {
+      e.preventDefault();
+      const id = $("#u-id").value.trim();
+      if (users.some(u => u.id.toLowerCase() === id.toLowerCase())) {
+        toast("Este identificador institucional já está cadastrado.");
+        return;
+      }
+      const newUser = {
+        name: $("#u-name").value.trim(),
+        id,
+        sector: $("#u-sector").value,
+        role: $("#u-role").value,
+        status: $("#u-status").value
+      };
+      users.unshift(newUser);
+      addAudit(`Usuário ${newUser.name} (${newUser.role} - ${newUser.sector}) cadastrado.`);
+      renderUsers();
+      closeUserModal();
+      toast("Usuário cadastrado com sucesso.");
+    };
+
+    renderUsers();
   </script>
  
 </body></html>
